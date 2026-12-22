@@ -166,60 +166,60 @@ esg-profile/
 │   ├── DESIGN_DECISIONS.md
 │   └── DESIGN_PATTERNS.md
 │
-├── esg-profile/                       # Python package project
-│   ├── pyproject.toml
-│   ├── uv.lock
-│   ├── .python-version
-│   ├── src/
-│   │   └── esg_profile/
-│   │       ├── __init__.py
-│   │       ├── cli.py                  # CLI commands and pipeline orchestration
-│   │       ├── config.py               # Environment and typed settings
-│   │       │
-│   │       ├── domain/                 # Framework-independent business rules
-│   │       │   ├── models/             # Company, report, KPI, score, and metric models
-│   │       │   ├── enums.py
-│   │       │   └── scoring.py           # KPI, pillar, and overall ESG scoring
-│   │       │
-│   │       ├── ports/                  # Interfaces for replaceable dependencies
-│   │       │   ├── market_data.py       # Financials and historical prices
-│   │       │   ├── report_sources.py    # Report discovery and retrieval
-│   │       │   ├── object_storage.py
-│   │       │   └── warehouse.py
-│   │       │
-│   │       ├── adapters/               # External systems implementing ports
-│   │       │   ├── openbb/
-│   │       │   ├── yfinance/
-│   │       │   ├── azure_blob/
-│   │       │   ├── local_storage/
-│   │       │   └── duckdb/
-│   │       │
-│   │       ├── pipelines/
-│   │       │   ├── acquisition/        # Forbes, reports, financials, and prices
-│   │       │   ├── documents/          # PDF parsing, tables, OCR, and evidence retrieval
-│   │       │   ├── extraction/         # LLM extraction, validation, and lineage
-│   │       │   ├── normalization/      # Units, periods, currencies, and identifiers
-│   │       │   └── scoring/             # ESG scores and disclosure-quality measures
-│   │       │
-│   │       ├── analysis/
-│   │       │   ├── metrics.py           # Returns, volatility, drawdowns, and growth
-│   │       │   ├── dataset.py           # Period and industry alignment
-│   │       │   ├── statistics.py        # Correlation, regression, and robustness tests
-│   │       │   └── vulnerability.py    # Market-vulnerability event definitions
-│   │       │
-│   │       └── dashboard/
-│   │           ├── app.py               # Streamlit entry point
-│   │           ├── queries.py           # Gold-layer dashboard queries
-│   │           └── components/          # Charts, tables, and evidence views
-│   │
-│   ├── sql/
-│   │   ├── bronze/                     # Raw-ingestion table definitions
-│   │   ├── silver/                     # Cleaned and validated transformations
-│   │   └── gold/                       # Analysis-ready views and aggregates
-│   └── tests/
-│       ├── unit/
-│       ├── integration/
-│       └── fixtures/
+├── pyproject.toml
+├── uv.lock
+├── .python-version
+├── src/
+│   └── esg_profile/
+│       ├── __init__.py
+│       ├── cli.py                  # CLI commands and pipeline orchestration
+│       ├── config.py               # Environment and typed settings
+│       │
+│       ├── domain/                 # Framework-independent business rules
+│       │   ├── models/             # Company, report, KPI, score, and metric models
+│       │   ├── enums.py
+│       │   └── scoring.py           # KPI, pillar, and overall ESG scoring
+│       │
+│       ├── ports/                  # Interfaces for replaceable dependencies
+│       │   ├── market_data.py       # Financials and historical prices
+│       │   ├── report_sources.py    # Report discovery and retrieval
+│       │   ├── object_storage.py
+│       │   └── warehouse.py
+│       │
+│       ├── adapters/               # External systems implementing ports
+│       │   ├── openbb/
+│       │   ├── yfinance/
+│       │   ├── azure_blob/
+│       │   ├── local_storage/
+│       │   └── duckdb/
+│       │
+│       ├── pipelines/
+│       │   ├── acquisition/        # Forbes, reports, financials, and prices
+│       │   ├── documents/          # PDF parsing, tables, OCR, and evidence retrieval
+│       │   ├── extraction/         # LLM extraction, validation, and lineage
+│       │   ├── normalization/      # Units, periods, currencies, and identifiers
+│       │   └── scoring/             # ESG scores and disclosure-quality measures
+│       │
+│       ├── analysis/
+│       │   ├── metrics.py           # Returns, volatility, drawdowns, and growth
+│       │   ├── dataset.py           # Period and industry alignment
+│       │   ├── statistics.py        # Correlation, regression, and robustness tests
+│       │   └── vulnerability.py    # Market-vulnerability event definitions
+│       │
+│       └── dashboard/
+│           ├── app.py               # Streamlit entry point
+│           ├── queries.py           # Gold-layer dashboard queries
+│           └── components/          # Charts, tables, and evidence views
+│
+├── sql/
+│   ├── bronze/                     # Raw-ingestion table definitions
+│   ├── silver/                     # Cleaned and validated transformations
+│   ├── gold/                       # Analysis-ready views and aggregates
+│   └── meta/                       # Pipeline bookkeeping (run tracking)
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   └── fixtures/
 │
 ├── data/                               # Local runtime data; do not commit
 │   ├── raw/                            # Downloaded PDFs and source responses
@@ -230,8 +230,7 @@ esg-profile/
 │
 ├── configs/
 │   ├── default.toml
-│   ├── kpi_mapping.toml
-│   └── companies.csv
+│   └── kpi_mapping.toml
 ├── scripts/                            # Reproducible operational and exploratory entry points
 └── artifacts/                          # Reports, plots, and run manifests; do not commit
 ```

@@ -47,7 +47,6 @@ The work plan and its issues are in [PILOT_PLAN.md](docs/PILOT_PLAN.md). The dec
 Requirements: Python 3.13+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-cd esg-profile
 uv sync              # install dependencies
 uv run esg-profile   # run the CLI entry point (currently a placeholder)
 ```
@@ -61,8 +60,9 @@ Planned for the pilot: API keys in a local `.env` file (a committed `.env.exampl
 ```text
 esg-profile/
 ├── README.md          # Project overview and usage (this file)
+├── pyproject.toml     # uv project definition
 ├── docs/              # Research, architecture, design decisions and patterns, KPI mapping
-└── esg-profile/       # Python package (uv project): src/esg_profile/
+└── src/esg_profile/   # Python package
 ```
 
 The full target structure, and the reasoning behind it, are in [ARCHITECTURE.md "Recommended Project Structure"](docs/ARCHITECTURE.md#recommended-project-structure) and [DD-011](docs/DESIGN_DECISIONS.md#dd-011-layered-python-package-with-ports-and-adapters).

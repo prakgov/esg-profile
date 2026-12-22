@@ -4,16 +4,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository structure
 
-This repo has two distinct parts at different levels of maturity:
+This repo is a single `uv` project, with two parts at different levels of maturity:
 
-- **Root (`/README.md`, `/docs/`)** — the project overview (`README.md`) and design documents (`docs/`). `docs/RESEARCH.md` defines the research question, scope, methodology, and planned architecture in detail, but describes a pipeline that is **not yet implemented**.
-- **`esg-profile/`** — the actual Python package, currently just a `uv`-managed scaffold (`src/esg_profile/__init__.py` contains only a placeholder `main()`). No dependencies, tests, or lint config exist yet.
+- **Documentation (`/README.md`, `/docs/`)** — the project overview (`README.md`) and design documents (`docs/`). `docs/RESEARCH.md` defines the research question, scope, methodology, and planned architecture in detail, but describes a pipeline that is **not yet implemented**.
+- **`src/esg_profile/`** — the actual Python package, currently just a `uv`-managed scaffold (`__init__.py` contains only a placeholder `main()`). No dependencies, tests, or lint config exist yet.
 
-When asked to implement something, treat the root docs as the spec and `esg-profile/` as where the implementation should go.
+When asked to implement something, treat the docs as the spec and `src/esg_profile/` as where the implementation should go.
 
 ## Commands
 
-All commands run from the `esg-profile/` directory (the package root, with its own `pyproject.toml`), using `uv` (build backend `uv_build`, requires Python >=3.13):
+All commands run from the repo root, using `uv` (build backend `uv_build`, requires Python >=3.13):
 
 ```
 uv sync              # install dependencies
@@ -21,7 +21,7 @@ uv run esg-profile   # run the CLI entry point (esg_profile:main)
 uv build             # build the package
 ```
 
-No test suite, linter, or formatter is configured yet — `dependencies = []` in `esg-profile/pyproject.toml`. Check that file before assuming any tool (pytest, ruff, etc.) is available.
+No test suite, linter, or formatter is configured yet — `dependencies = []` in `pyproject.toml`. Check that file before assuming any tool (pytest, ruff, etc.) is available.
 
 ## Project background and architecture
 

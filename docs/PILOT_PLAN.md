@@ -42,7 +42,7 @@ flowchart LR
 ```
 
 ## Key design points
-- **Config (no hard-coding, [DD-012][dd012]):** follows the layout in [ARCHITECTURE.md](ARCHITECTURE.md#recommended-project-structure): `configs/` and `data/` sit at the repo root, `sql/` and `tests/` inside the package project `esg-profile/`.
+- **Config (no hard-coding, [DD-012][dd012]):** follows the layout in [ARCHITECTURE.md](ARCHITECTURE.md#recommended-project-structure): `configs/`, `data/`, `sql/`, `tests/` and `src/` all sit at the repo root.
   - `configs/default.toml` holds `top_n`, `fiscal_years = [2023, 2024, 2025]`, the LLM deployment name, prompt version and paths.
   - `configs/kpi_mapping.toml` holds the pilot KPI subset (id, pillar, GRI code, keywords).
   - Relative paths resolve against the repo root, not the current directory, so the CLI behaves the same wherever it runs.
@@ -51,7 +51,7 @@ flowchart LR
   - Ports are `typing.Protocol` interfaces: `CompanyListSource`, `MarketData`, `ReportSearch`, `Extractor`.
   - Adapters: `kaggle/`, `yfinance/`, `serpapi/`, `azure_llm/`, `duckdb/`.
   - Only the folders the pilot needs are created.
-- **Storage ([DD-001][dd001], [DD-002][dd002], [DD-003][dd003]):** DuckDB (`data/warehouse.duckdb`) with Bronze, Silver and Gold schemas, plus a `meta` schema for pipeline bookkeeping; PDFs on local disk named by SHA-256, with the checksum recorded in DuckDB. Schema SQL lives in `esg-profile/sql/<layer>/` and is applied idempotently (`CREATE ... IF NOT EXISTS`).
+- **Storage ([DD-001][dd001], [DD-002][dd002], [DD-003][dd003]):** DuckDB (`data/warehouse.duckdb`) with Bronze, Silver and Gold schemas, plus a `meta` schema for pipeline bookkeeping; PDFs on local disk named by SHA-256, with the checksum recorded in DuckDB. Schema SQL lives in `sql/<layer>/` and is applied idempotently (`CREATE ... IF NOT EXISTS`).
 - **Run tracking:** `meta.pipeline_runs` records every stage run: `run_id`, `stage`, `started_at` and `finished_at` (UTC), `status` (`running` / `succeeded` / `failed`) and `error`, keyed on `(run_id, stage)`. Created in issue 0.
 - **Ticker resolution, which fails loudly ([DD-015][dd015]):**
   - Run `yf.Search(forbes_name)` and keep only `EQUITY` quotes.
