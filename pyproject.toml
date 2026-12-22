@@ -1,13 +1,28 @@
 [project]
 name = "esg-profile"
 version = "0.1.0"
-description = "Add your description here"
+description = "ESG profiles of the largest public companies, compared with their financial and stock performance"
 readme = "README.md"
 authors = [
     { name = "prakgov-win", email = "prakirthgovardhanam@gmail.com" }
 ]
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "azure-identity>=1.27.1",
+    "azure-keyvault-secrets>=4.12.0",
+    "duckdb>=2.0.1",
+    "httpx>=0.29.0",
+    "kagglehub>=1.0.4",
+    "langchain-openai>=1.8.11",
+    "pandas>=3.1.2",
+    "pdfplumber>=0.11.11",
+    "plotly>=7.2.0",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "streamlit>=1.69.0",
+    "typer>=0.29.5",
+    "yfinance>=1.9.0",
+]
 
 [project.scripts]
 esg-profile = "esg_profile:main"
@@ -15,3 +30,30 @@ esg-profile = "esg_profile:main"
 [build-system]
 requires = ["uv_build>=0.12.19,<0.13.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "cosmic-ray>=8.9.0",
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra --strict-markers --strict-config"
+xfail_strict = true
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "BLE", "S", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
