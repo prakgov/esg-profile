@@ -1,0 +1,56 @@
+# Pilot KPI subset (DD-016). GRI codes follow docs/KPI_Breakdown.md.
+# Keywords select evidence pages; matching is refined in the parse-and-retrieve issue (#6).
+
+[[kpis]]
+id = "co2_emissions"
+pillar = "environmental"
+gri_code = "305"
+keywords = ["carbon footprint", "CO2 emissions", "GHG emissions", "scope 1", "scope 2"]
+
+[[kpis]]
+id = "energy_consumption"
+pillar = "environmental"
+gri_code = "302"
+keywords = ["energy consumption", "energy use", "MWh", "GWh"]
+
+[[kpis]]
+id = "renewable_energy_share"
+pillar = "environmental"
+gri_code = "302"
+keywords = ["renewable energy", "renewable electricity", "carbon-free energy"]
+
+[[kpis]]
+id = "workforce_diversity"
+pillar = "social"
+gri_code = "405"
+keywords = ["workforce diversity", "employee diversity", "women in the workforce"]
+
+[[kpis]]
+id = "employee_turnover"
+pillar = "social"
+gri_code = "401"
+keywords = ["employee turnover", "turnover rate", "attrition"]
+
+[[kpis]]
+id = "training_hours"
+pillar = "social"
+gri_code = "404"
+keywords = ["training hours", "hours of training", "learning and development"]
+
+[[kpis]]
+id = "board_diversity"
+pillar = "governance"
+gri_code = "405-1"
+keywords = ["board diversity", "women on the board", "diverse directors"]
+
+[[kpis]]
+id = "anti_corruption"
+pillar = "governance"
+gri_code = "205"
+keywords = ["anti-corruption", "anti-bribery", "bribery", "corruption"]
+
+[[kpis]]
+id = "esg_linked_executive_pay"
+pillar = "governance"
+gri_code = "2-19"
+keywords = ["executive compensation", "remuneration policy", "ESG-linked pay"]

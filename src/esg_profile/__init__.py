@@ -1,2 +1,4 @@
 def main() -> None:
-    print("Hello from esg-profile!")
+    from esg_profile.cli import app
+
+    app()
