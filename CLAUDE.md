@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 This repo is a single `uv` project, with two parts at different levels of maturity:
 
 - **Documentation (`/README.md`, `/docs/`)** — the project overview (`README.md`) and design documents (`docs/`). `docs/RESEARCH.md` defines the research question, scope, methodology, and planned architecture in detail, but describes a pipeline that is **not yet implemented**.
-- **`src/esg_profile/`** — the actual Python package, currently just a `uv`-managed scaffold (`__init__.py` contains only a placeholder `main()`). No dependencies, tests, or lint config exist yet.
+- **`src/esg_profile/`** — the actual Python package, a `uv`-managed package with the foundations in place: typed config, secret lookup, DuckDB setup, run tracking and the CLI. The pipeline stages in `stages.py` are stubs until their pilot issues are done.
 
 When asked to implement something, treat the docs as the spec and `src/esg_profile/` as where the implementation should go.
 
@@ -16,12 +16,15 @@ When asked to implement something, treat the docs as the spec and `src/esg_profi
 All commands run from the repo root, using `uv` (build backend `uv_build`, requires Python >=3.13):
 
 ```
-uv sync              # install dependencies
-uv run esg-profile   # run the CLI entry point (esg_profile:main)
-uv build             # build the package
+uv sync                          # install dependencies
+uv run esg-profile --help        # list the pipeline stages
+uv run esg-profile run <stage>   # run one stage, or `all`
+uv run pytest                    # tests (never call the network)
+uv run ruff check                # lint; `uv run ruff format` formats
+uv run mypy src                  # type-check (strict)
 ```
 
-No test suite, linter, or formatter is configured yet — `dependencies = []` in `pyproject.toml`. Check that file before assuming any tool (pytest, ruff, etc.) is available.
+`cosmic-ray` is available for mutation testing. It edits source files in place, so run it in a scratch copy of the repo, never in the working tree (DD-020).
 
 ## Project background and architecture
 

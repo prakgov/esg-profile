@@ -172,8 +172,12 @@ esg-profile/
 ├── src/
 │   └── esg_profile/
 │       ├── __init__.py
-│       ├── cli.py                  # CLI commands and pipeline orchestration
-│       ├── config.py               # Environment and typed settings
+│       ├── cli.py                  # CLI commands and exit codes
+│       ├── config.py               # Typed settings from configs/
+│       ├── secrets.py              # Secrets from environment, .env or Azure Key Vault
+│       ├── logs.py                 # Log file and stderr, tagged with run and stage
+│       ├── stages.py               # Ordered registry of pipeline stages
+│       ├── runner.py               # Runs stages and records their outcomes
 │       │
 │       ├── domain/                 # Framework-independent business rules
 │       │   ├── models/             # Company, report, KPI, score, and metric models
