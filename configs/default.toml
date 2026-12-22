@@ -1,0 +1,16 @@
+# Non-secret run configuration. Relative paths resolve against the repo root.
+# Secrets come from environment variables, .env or Azure Key Vault (see .env.example).
+
+# Number of companies to take from the top of the Forbes list: 3 for the pilot, 100 for the study.
+top_n = 3
+fiscal_years = [2023, 2024, 2025]
+
+[paths]
+data_dir = "data"
+raw_reports_dir = "data/raw/reports"
+warehouse_file = "data/warehouse.duckdb"
+sql_dir = "sql"
+
+[llm]
+# deployment = "..."  # Azure model deployment name; optional until the extract stage (#7) needs it
+prompt_version = "v1"

@@ -42,17 +42,22 @@ The work plan and its issues are in [PILOT_PLAN.md](docs/PILOT_PLAN.md). The dec
 <hr>
 
 ## Quickstart
-> The pipeline is not implemented yet. These steps will be completed as the pilot is built; only the commands below work today.
+> The foundations (configuration, database, run tracking, CLI) work today. The pipeline stages are placeholders that fail with "not implemented yet" until their pilot issues are done.
 
 Requirements: Python 3.13+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-cd esg-profile
-uv sync              # install dependencies
-uv run esg-profile   # run the CLI entry point (currently a placeholder)
+uv sync                          # install dependencies
+uv run esg-profile --help        # list the pipeline stages
+uv run esg-profile run <stage>   # run one stage
+uv run esg-profile run all       # run every stage, stopping at the first failure
 ```
 
-Planned for the pilot: API keys in a local `.env` file (a committed `.env.example` will list the required variables), `uv run esg-profile run all` to run the pipeline, and a Streamlit command to open the dashboard.
+Exit codes: `0` success, `1` a stage failed, `2` usage, configuration or missing-secret error. Every stage run is recorded in the `meta.pipeline_runs` table, and everything is logged to `data/logs/esg-profile.log`.
+
+**Secrets** are looked up in this order: environment variables, a local `.env` file, then Azure Key Vault. Copy [.env.example](.env.example) to `.env`, then either fill in the keys or set only `AZURE_KEY_VAULT_URL` and sign in with `az login`. A stage asks only for the secrets it needs. See [DD-018](docs/DESIGN_DECISIONS.md#dd-018-secrets-from-the-environment-env-then-azure-key-vault).
+
+Planned for the pilot: a Streamlit command to open the dashboard.
 
 <hr>
 
@@ -61,8 +66,12 @@ Planned for the pilot: API keys in a local `.env` file (a committed `.env.exampl
 ```text
 esg-profile/
 ├── README.md          # Project overview and usage (this file)
+├── pyproject.toml     # uv project definition
+├── configs/           # Run configuration and the KPI subset (no secrets)
 ├── docs/              # Research, architecture, design decisions and patterns, KPI mapping
-└── esg-profile/       # Python package (uv project): src/esg_profile/
+├── sql/               # Table definitions per layer
+├── tests/             # Unit and integration tests
+└── src/esg_profile/   # Python package
 ```
 
 The full target structure, and the reasoning behind it, are in [ARCHITECTURE.md "Recommended Project Structure"](docs/ARCHITECTURE.md#recommended-project-structure) and [DD-011](docs/DESIGN_DECISIONS.md#dd-011-layered-python-package-with-ports-and-adapters).

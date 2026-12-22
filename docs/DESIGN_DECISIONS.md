@@ -224,3 +224,54 @@ Per-phase guidance:
   - *All 25 KPIs* — complete, but more prompts to design and validate before any result exists.
 - **Concepts:** **Retrieval before extraction** (a RAG-style pattern, DD-010) bounds LLM cost by the size of the evidence, not the report. **Grounding** means every extracted value is tied to a verifiable source passage; checking the quote against the page is a cheap, deterministic guard against **hallucinated** values. Cutting scope deliberately (no OCR, fewer KPIs) is **risk management**: each cut is recorded here so the full study knows what to add back.
 - **Trade-offs:** A cheap, fast, verifiable extraction stage, at the cost of missing evidence on scanned pages and in passages that use different wording than the keywords, and ESG scores built from 9 of 25 KPIs, which are not comparable with full-study scores.
+
+## DD-017: One flat project at the repo root
+
+- **Phase:** Refactoring
+- **Status:** Accepted
+- **Context:** The package lived in a nested `esg-profile/` project folder inside the `esg-profile` repo, so the path to the code was `esg-profile/esg-profile/src/esg_profile/`. The planned layout also split `configs/` and `data/` (repo root) from `sql/` and `tests/` (nested folder).
+- **Decision:** Move `pyproject.toml` and `src/` to the repo root, and keep `configs/`, `data/`, `sql/` and `tests/` beside them. Keep the `src/esg_profile/` package folder. Drop the planned `configs/companies.csv`, which contradicted DD-012. The layering in DD-011 is unchanged.
+- **Alternatives considered:**
+  - *Keep the nested project* — useful in a monorepo with several packages, but this repo has one, so it only adds a repeated name and a `cd` before every command.
+  - *Flat layout without `src/`* — one folder less, but Python can then import the package straight from the working directory, which hides packaging mistakes until the package is installed elsewhere.
+- **Concepts:** The **src layout** makes tests import the package through a configured path instead of by accident of the current directory. A **distribution name** (`esg-profile`, with a hyphen) and an **import name** (`esg_profile`, with an underscore) differ because Python identifiers can't contain hyphens, so that repetition is normal.
+- **Trade-offs:** Shorter paths and one place to run commands. If a second package is ever added, a workspace folder would have to be introduced then.
+
+## DD-018: Secrets from the environment, .env, then Azure Key Vault
+
+- **Phase:** Development
+- **Status:** Accepted
+- **Context:** Kaggle, SerpApi and Azure OpenAI need keys. Typing them into a file on every machine doesn't scale to CI or cloud runs, but local work and tests must not require Azure access.
+- **Decision:** Look up each secret in environment variables, then `.env`, then Azure Key Vault, using the Key Vault source in `pydantic-settings`. Authenticate with `DefaultAzureCredential`. Each stage declares the secrets it needs; the vault is contacted only when a declared secret is missing locally, and a stage receives only the secrets it declared. Blank values count as missing. Vault names use dashes (`SERPAPI-API-KEY`), because Key Vault does not allow underscores.
+- **Alternatives considered:**
+  - *`.env` only* — simplest, but every machine and CI job needs its own hand-made copy, and rotating a key means editing all of them.
+  - *Key Vault only* — one source of truth, but offline work and tests would then depend on Azure.
+  - *A local emulator such as floci-az in the test suite* — deferred. It would exercise real HTTP calls to a vault, but adds Docker to the test loop. It stores Azure role assignments without enforcing them, so it can't catch the most likely real failure: missing permissions.
+- **Concepts:** **Separation of config from code** (the twelve-factor app) lets the same code run anywhere. **Least privilege** limits what a bug in one stage can expose. `DefaultAzureCredential` tries several identities in turn: your `az login` on a laptop, a **managed identity** in Azure, so the cloud run needs no stored password at all. This solves the **secret zero** problem: the key that unlocks the other keys.
+- **Trade-offs:** Keys are entered once and rotated in one place, at the cost of two Azure dependencies, and a lookup order that can surprise: an old value left in `.env` wins over a newer one in the vault. The identity needs permission to list secrets as well as read them.
+
+## DD-019: Typer CLI with every stage run recorded
+
+- **Phase:** Development
+- **Status:** Accepted
+- **Context:** Stages must run one at a time or in sequence, and a failure must never be silent. A run can fail before the pipeline starts (broken config), before a stage starts (missing secret), or partway through a stage.
+- **Decision:** Use Typer for `run <stage>` and `run all`, which stops at the first failure. Exit codes: 0 success, 1 stage failed, 2 usage, config or missing-secret error. Every stage attempt gets a row in `meta.pipeline_runs`, including missing secrets and Ctrl+C. The row is written through a separate DuckDB cursor. Broken config is written to `data/logs/esg-profile.log`, whose location is fixed in code. Sessions run in UTC.
+- **Alternatives considered:**
+  - *`argparse`* — no dependency, but more code for help text and validation. Typer brings in Rich as well, which is acceptable here.
+  - *An orchestrator such as Airflow or Dagster* — provides retries, scheduling and a run history, but is far more than seven sequential local stages need.
+  - *Track runs on the stage's own connection* — simpler, but a stage that crashes inside an open transaction would roll back the record of its own failure.
+- **Concepts:** **Transaction isolation**: each DuckDB cursor has its own transaction, so bookkeeping survives when the work it describes is rolled back. **Exit codes** are the contract between a CLI and whatever calls it (a shell, CI, a scheduler). **Fail fast** in `run all` keeps later stages from running on missing upstream data. **Observability** needs a path that still works when the normal one is broken, which is why the log location is not configurable.
+- **Trade-offs:** Every failure leaves a trace, at the cost of two places to look (the table, and the log for config errors). A process that is killed outright leaves its row as `running`; nothing cleans that up yet. DuckDB allows one writing process at a time, so two pipeline runs can't overlap.
+
+## DD-020: Test at the CLI boundary, and check the tests with mutations
+
+- **Phase:** Testing
+- **Status:** Accepted
+- **Context:** The foundations are mostly wiring, where bugs hide between components rather than inside them. Coverage shows which lines ran, not whether a test would notice them breaking.
+- **Decision:** Write the agreed Given/When/Then scenarios as integration tests that call the real CLI against a temporary project and a real DuckDB file. Unit-test configuration and secrets, where there are many small cases. Replace only what is outside the process: the Azure client is faked, and a fixture makes any network call fail the test. Check test quality with mutation testing (`cosmic-ray`) on changed modules, run in a scratch copy because it edits source files in place.
+- **Alternatives considered:**
+  - *Mock the database and runner* — faster, but would have missed the rolled-back failure record described in DD-019.
+  - *`mutmut`* — more widely used, but it needs WSL on Windows.
+  - *Mutation testing on every run* — too slow; it runs per issue, on changed code.
+- **Concepts:** **BDD scenarios** describe behaviour a user can observe, so they survive refactoring. **Mutation testing** makes small deliberate errors and checks that a test fails; a **surviving mutant** is either a gap in the tests or an **equivalent mutant**, a change that makes no observable difference. **Test doubles** belong at the edge of the system you control.
+- **Trade-offs:** Tests that catch wiring errors and stay valid through refactoring, at the cost of a slower suite (seconds, not milliseconds) and a manual step to run mutations. The fake vault can't prove that real Azure permissions are right; that needs one check against the real vault.

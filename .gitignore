@@ -1,0 +1,20 @@
+# Runtime data and generated output
+/data/
+/artifacts/
+
+# Secrets: commit .env.example only
+.env
+.env.*
+!.env.example
+
+# Python and tool caches
+__pycache__/
+*.py[cod]
+.venv/
+/dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Mutation-testing sessions
+*.sqlite
