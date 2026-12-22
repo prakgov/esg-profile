@@ -68,6 +68,7 @@ def test_given_a_stub_stage_when_run_then_exit_1_and_failed_with_reason(
     result = run_cli("run", name)
 
     assert result.exit_code == 1
+    assert isinstance(result.exception, SystemExit), "the error must not escape as a traceback"
     assert f"{name} is not implemented yet" in result.output
     [(_, stage, status, error, _, finished_at)] = recorded_runs(project)
     assert (stage, status) == (name, "failed")
@@ -177,7 +178,7 @@ def test_given_no_project_when_run_then_exit_2(
     result = run_cli("run", "forbes")
 
     assert result.exit_code == 2
-    assert "configs" in result.output
+    assert "configs" in result.stderr
 
 
 def test_given_an_unusable_database_when_run_then_exit_1_and_logged(project: Path) -> None:
@@ -244,6 +245,22 @@ def test_log_lines_carry_run_id_and_stage_from_any_module(
     [line] = [line for line in log.splitlines() if "hello from inside" in line]
     assert f"run={run_id}" in line
     assert "stage=chatty" in line
+
+
+def test_repeated_runs_in_one_process_do_not_duplicate_log_lines(
+    project: Path, use_stages: Callable[..., None]
+) -> None:
+    use_stages(Stage("works", succeed))
+
+    run_cli("run", "works")
+    run_cli("run", "works")
+
+    log = (project / LOG_FILE).read_text(encoding="utf-8")
+    assert log.count("stage succeeded") == 2
+
+
+def test_tracebacks_never_show_local_variables() -> None:
+    assert cli.app.pretty_exceptions_show_locals is False
 
 
 def test_help_lists_every_stage_in_pipeline_order() -> None:

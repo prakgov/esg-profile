@@ -40,6 +40,21 @@ def test_setup_twice_leaves_schema_and_rows_unchanged(project: Path) -> None:
         assert (snapshot(connection), connection.execute(query).fetchall()) == before
 
 
+def test_sessions_use_utc_whatever_the_machine_timezone(project: Path) -> None:
+    with open_warehouse(project / "data/warehouse.duckdb", project / "sql") as connection:
+        assert connection.execute("SELECT current_setting('TimeZone')").fetchone() == ("UTC",)
+        assert connection.cursor().execute("SELECT current_setting('TimeZone')").fetchone() == (
+            "UTC",
+        )
+
+
+def test_missing_parent_folders_are_created(project: Path) -> None:
+    database = project / "new/deeper/warehouse.duckdb"
+
+    with open_warehouse(database, project / "sql"):
+        assert database.exists()
+
+
 def test_layer_sql_is_applied(project: Path) -> None:
     (project / "sql/bronze").mkdir(exist_ok=True)
     (project / "sql/bronze/example.sql").write_text(

@@ -19,7 +19,8 @@ def open_warehouse(database: Path, sql_dir: Path) -> Iterator[duckdb.DuckDBPyCon
         raise WarehouseError(f"SQL folder not found: {sql_dir}")
     database.parent.mkdir(parents=True, exist_ok=True)
     try:
-        connection = duckdb.connect(database)
+        # Without this, dates derived from timestamps would depend on the machine's timezone.
+        connection = duckdb.connect(database, config={"TimeZone": "UTC"})
     except duckdb.Error as error:
         raise WarehouseError(f"cannot open {database}: {error}") from error
     try:

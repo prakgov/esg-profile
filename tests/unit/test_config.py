@@ -2,6 +2,7 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from esg_profile.config import ConfigError, find_project_root, load_settings
 
@@ -67,9 +68,17 @@ def test_missing_project_root_fails_loudly(tmp_path: Path) -> None:
         ("default.toml", "[2023, 2024, 2025]", "[]", "fiscal_years"),
         ("default.toml", "[2023, 2024, 2025]", "[2024, 2023]", "fiscal_years"),
         ("default.toml", "[2023, 2024, 2025]", "[2023, 2023]", "fiscal_years"),
+        ("default.toml", "[2023, 2024, 2025]", "[2023, 2023, 2024]", "fiscal_years"),
         ("default.toml", 'sql_dir = "sql"', "sql_dir = 7", "paths.sql_dir"),
         ("default.toml", "top_n = 3", "top_n = 3\ntop_m = 4", "top_m"),
         ("default.toml", 'prompt_version = "v1"', 'prompt_version = ""', "llm.prompt_version"),
+        ("default.toml", 'prompt_version = "v1"', 'prompt_version = " "', "llm.prompt_version"),
+        (
+            "kpi_mapping.toml",
+            '["employee turnover", "turnover rate", "attrition"]',
+            "[]",
+            "keywords",
+        ),
         ("kpi_mapping.toml", 'pillar = "social"', 'pillar = "sociable"', "pillar"),
         ("kpi_mapping.toml", 'id = "co2_emissions"', 'id = "energy_consumption"', "kpis"),
     ],
@@ -84,6 +93,34 @@ def test_invalid_config_names_the_file_and_field(
 
     assert file in str(error.value)
     assert field in str(error.value)
+
+
+def test_smallest_valid_config_is_accepted(project: Path) -> None:
+    edit(project / "configs/default.toml", "top_n = 3", "top_n = 1")
+    edit(project / "configs/default.toml", "[2023, 2024, 2025]", "[2023]")
+    edit(project / "configs/default.toml", '"v1"', '"1"')
+    (project / "configs/kpi_mapping.toml").write_text(
+        '[[kpis]]\nid = "k"\npillar = "social"\ngri_code = "4"\nkeywords = ["w"]\n',
+        encoding="utf-8",
+    )
+
+    settings = load_settings(project)
+
+    assert (settings.top_n, settings.fiscal_years, len(settings.kpis)) == (1, (2023,), 1)
+
+
+def test_empty_kpi_list_is_rejected(project: Path) -> None:
+    (project / "configs/kpi_mapping.toml").write_text("kpis = []", encoding="utf-8")
+
+    with pytest.raises(ConfigError, match=r"kpi_mapping\.toml: kpis"):
+        load_settings(project)
+
+
+def test_settings_cannot_be_changed_during_a_run(project: Path) -> None:
+    settings = load_settings(project)
+
+    with pytest.raises(ValidationError):
+        settings.top_n = 100  # type: ignore[misc]
 
 
 @pytest.mark.parametrize("file", ["default.toml", "kpi_mapping.toml"])
