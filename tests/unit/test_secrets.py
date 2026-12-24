@@ -36,7 +36,7 @@ class FakeVault:
 
 @pytest.fixture
 def vault(monkeypatch: pytest.MonkeyPatch) -> FakeVault:
-    fake = FakeVault({"SERPAPI-API-KEY": "from-vault"})
+    fake = FakeVault({"SERP-API-KEY": "from-vault"})
     monkeypatch.setattr(azure.keyvault.secrets, "SecretClient", fake.connect)
     monkeypatch.setattr(azure.identity, "DefaultAzureCredential", lambda: object())
     return fake
@@ -48,42 +48,42 @@ def test_lookup_order_is_environment_then_dotenv_then_vault(
     env_file = tmp_path / ".env"
 
     def found() -> str:
-        return load_secrets(("SERPAPI_API_KEY",), env_file)["SERPAPI_API_KEY"].get_secret_value()
+        return load_secrets(("SERP_API_KEY",), env_file)["SERP_API_KEY"].get_secret_value()
 
     env_file.write_text(f"AZURE_KEY_VAULT_URL={VAULT_URL}\n", encoding="utf-8")
     assert found() == "from-vault"
 
     env_file.write_text(
-        f"AZURE_KEY_VAULT_URL={VAULT_URL}\nSERPAPI_API_KEY=from-dotenv\n", encoding="utf-8"
+        f"AZURE_KEY_VAULT_URL={VAULT_URL}\nSERP_API_KEY=from-dotenv\n", encoding="utf-8"
     )
     assert found() == "from-dotenv"
 
-    monkeypatch.setenv("SERPAPI_API_KEY", "from-environment")
+    monkeypatch.setenv("SERP_API_KEY", "from-environment")
     assert found() == "from-environment"
 
 
 def test_local_values_win_over_the_vault_when_another_secret_is_missing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, vault: FakeVault
 ) -> None:
-    vault.secrets["KAGGLE-KEY"] = "vault-kaggle"
+    vault.secrets["KAGGLE-API-TOKEN"] = "vault-kaggle"
     monkeypatch.setenv("AZURE_KEY_VAULT_URL", VAULT_URL)
-    monkeypatch.setenv("KAGGLE_KEY", "local-kaggle")
+    monkeypatch.setenv("KAGGLE_API_TOKEN", "local-kaggle")
 
-    secrets = load_secrets(("KAGGLE_KEY", "SERPAPI_API_KEY"), tmp_path / ".env")
+    secrets = load_secrets(("KAGGLE_API_TOKEN", "SERP_API_KEY"), tmp_path / ".env")
 
-    assert secrets["KAGGLE_KEY"].get_secret_value() == "local-kaggle"
-    assert secrets["SERPAPI_API_KEY"].get_secret_value() == "from-vault"
+    assert secrets["KAGGLE_API_TOKEN"].get_secret_value() == "local-kaggle"
+    assert secrets["SERP_API_KEY"].get_secret_value() == "from-vault"
 
 
 def test_blank_dotenv_value_falls_through_to_the_vault(tmp_path: Path, vault: FakeVault) -> None:
     env_file = tmp_path / ".env"
     env_file.write_text(
-        f"AZURE_KEY_VAULT_URL={VAULT_URL}\nSERPAPI_API_KEY=\nUNRELATED=1\n", encoding="utf-8"
+        f"AZURE_KEY_VAULT_URL={VAULT_URL}\nSERP_API_KEY=\nUNRELATED=1\n", encoding="utf-8"
     )
 
-    secrets = load_secrets(("SERPAPI_API_KEY",), env_file)
+    secrets = load_secrets(("SERP_API_KEY",), env_file)
 
-    assert secrets["SERPAPI_API_KEY"].get_secret_value() == "from-vault"
+    assert secrets["SERP_API_KEY"].get_secret_value() == "from-vault"
     assert vault.connections == [VAULT_URL]
 
 
@@ -91,25 +91,27 @@ def test_vault_is_not_contacted_when_nothing_is_missing(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, vault: FakeVault
 ) -> None:
     monkeypatch.setenv("AZURE_KEY_VAULT_URL", VAULT_URL)
-    monkeypatch.setenv("KAGGLE_KEY", "k")
+    monkeypatch.setenv("KAGGLE_API_TOKEN", "k")
 
     assert load_secrets((), tmp_path / ".env") == {}
-    assert set(load_secrets(("KAGGLE_KEY",), tmp_path / ".env")) == {"KAGGLE_KEY"}
+    assert set(load_secrets(("KAGGLE_API_TOKEN",), tmp_path / ".env")) == {"KAGGLE_API_TOKEN"}
     assert vault.connections == []
 
 
 def test_every_missing_secret_is_named_without_values(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("KAGGLE_USERNAME", "do-not-print-me")
+    monkeypatch.setenv("KAGGLE_API_TOKEN", "do-not-print-me")
 
     with pytest.raises(ConfigError) as error:
-        load_secrets(("KAGGLE_USERNAME", "KAGGLE_KEY", "SERPAPI_API_KEY"), tmp_path / ".env")
+        load_secrets(
+            ("KAGGLE_API_TOKEN", "SERP_API_KEY", "AZURE_OPENAI_API_KEY"), tmp_path / ".env"
+        )
 
     message = str(error.value)
-    assert "KAGGLE_KEY" in message
-    assert "SERPAPI_API_KEY" in message
-    assert "KAGGLE_USERNAME" not in message
+    assert "AZURE_OPENAI_API_KEY" in message
+    assert "SERP_API_KEY" in message
+    assert "KAGGLE_API_TOKEN" not in message
     assert "do-not-print-me" not in message
 
 
@@ -117,8 +119,8 @@ def test_secret_missing_from_the_vault_too_is_named(tmp_path: Path, vault: FakeV
     env_file = tmp_path / ".env"
     env_file.write_text(f"AZURE_KEY_VAULT_URL={VAULT_URL}\n", encoding="utf-8")
 
-    with pytest.raises(ConfigError, match="KAGGLE_KEY"):
-        load_secrets(("KAGGLE_KEY",), env_file)
+    with pytest.raises(ConfigError, match="KAGGLE_API_TOKEN"):
+        load_secrets(("KAGGLE_API_TOKEN",), env_file)
 
 
 def test_vault_access_failure_is_a_config_error_naming_the_vault(
@@ -129,7 +131,7 @@ def test_vault_access_failure_is_a_config_error_naming_the_vault(
     vault.error = ClientAuthenticationError("run az login")
 
     with pytest.raises(ConfigError, match=r"example\.vault\.azure\.net.*run az login"):
-        load_secrets(("SERPAPI_API_KEY",), env_file)
+        load_secrets(("SERP_API_KEY",), env_file)
 
 
 def test_unknown_secret_name_is_a_programming_error(tmp_path: Path) -> None:
@@ -140,6 +142,6 @@ def test_unknown_secret_name_is_a_programming_error(tmp_path: Path) -> None:
 def test_secret_values_are_masked_when_printed(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("KAGGLE_KEY", "do-not-print-me")
+    monkeypatch.setenv("KAGGLE_API_TOKEN", "do-not-print-me")
 
-    assert "do-not-print-me" not in repr(load_secrets(("KAGGLE_KEY",), tmp_path / ".env"))
+    assert "do-not-print-me" not in repr(load_secrets(("KAGGLE_API_TOKEN",), tmp_path / ".env"))

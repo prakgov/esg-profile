@@ -46,7 +46,7 @@ flowchart LR
   - `configs/default.toml` holds `top_n`, `fiscal_years = [2023, 2024, 2025]`, the LLM deployment name, prompt version and paths.
   - `configs/kpi_mapping.toml` holds the pilot KPI subset (id, pillar, GRI code, keywords).
   - Relative paths resolve against the repo root, not the current directory, so the CLI behaves the same wherever it runs.
-  - Secrets (`KAGGLE_*`, `SERPAPI_API_KEY`, `AZURE_OPENAI_*`) are looked up in environment variables, then `.env` at the repo root, then Azure Key Vault, using `pydantic-settings` ([DD-018][dd018]). A committed `.env.example` lists them without values. Each stage declares and checks only the secrets it needs, so offline work needs no keys.
+  - Secrets (`KAGGLE_API_TOKEN`, `SERP_API_KEY`, `AZURE_OPENAI_*`) are looked up in environment variables, then `.env` at the repo root, then Azure Key Vault, using `pydantic-settings` ([DD-018][dd018]). A committed `.env.example` lists them without values. Each stage declares and checks only the secrets it needs, so offline work needs no keys.
 - **Ports and adapters ([DD-011][dd011], kept proportional):**
   - Ports are `typing.Protocol` interfaces: `CompanyListSource`, `MarketData`, `ReportSearch`, `Extractor`.
   - Adapters: `kaggle/`, `yfinance/`, `serpapi/`, `azure_llm/`, `duckdb/`.

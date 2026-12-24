@@ -242,7 +242,7 @@ Per-phase guidance:
 - **Phase:** Development
 - **Status:** Accepted
 - **Context:** Kaggle, SerpApi and Azure OpenAI need keys. Typing them into a file on every machine doesn't scale to CI or cloud runs, but local work and tests must not require Azure access.
-- **Decision:** Look up each secret in environment variables, then `.env`, then Azure Key Vault, using the Key Vault source in `pydantic-settings`. Authenticate with `DefaultAzureCredential`. Each stage declares the secrets it needs; the vault is contacted only when a declared secret is missing locally, and a stage receives only the secrets it declared. Blank values count as missing. Vault names use dashes (`SERPAPI-API-KEY`), because Key Vault does not allow underscores.
+- **Decision:** Look up each secret in environment variables, then `.env`, then Azure Key Vault, using the Key Vault source in `pydantic-settings`. Authenticate with `DefaultAzureCredential`. Each stage declares the secrets it needs; the vault is contacted only when a declared secret is missing locally, and a stage receives only the secrets it declared. Blank values count as missing. Vault names use dashes (`SERP-API-KEY`), because Key Vault does not allow underscores.
 - **Alternatives considered:**
   - *`.env` only* — simplest, but every machine and CI job needs its own hand-made copy, and rotating a key means editing all of them.
   - *Key Vault only* — one source of truth, but offline work and tests would then depend on Azure.

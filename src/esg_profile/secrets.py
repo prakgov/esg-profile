@@ -18,9 +18,8 @@ class _Secrets(BaseSettings):
     # Ignoring blanks lets an unfilled line copied from .env.example fall through to the vault.
     model_config = SettingsConfigDict(env_ignore_empty=True, extra="ignore")
 
-    kaggle_username: SecretStr | None = None
-    kaggle_key: SecretStr | None = None
-    serpapi_api_key: SecretStr | None = None
+    kaggle_api_token: SecretStr | None = None
+    serp_api_key: SecretStr | None = None
     azure_openai_endpoint: SecretStr | None = None
     azure_openai_api_key: SecretStr | None = None
 

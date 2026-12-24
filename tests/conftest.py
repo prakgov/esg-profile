@@ -8,9 +8,8 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SECRET_NAMES = (
     "AZURE_KEY_VAULT_URL",
-    "KAGGLE_USERNAME",
-    "KAGGLE_KEY",
-    "SERPAPI_API_KEY",
+    "KAGGLE_API_TOKEN",
+    "SERP_API_KEY",
     "AZURE_OPENAI_ENDPOINT",
     "AZURE_OPENAI_API_KEY",
 )
