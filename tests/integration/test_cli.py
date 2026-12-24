@@ -61,7 +61,7 @@ def test_given_valid_config_when_a_stage_works_then_exit_0_and_succeeded(
     assert before - timedelta(seconds=1) <= started_at <= finished_at <= datetime.now(UTC)
 
 
-@pytest.mark.parametrize("name", STAGE_NAMES)
+@pytest.mark.parametrize("name", STAGE_NAMES[1:])
 def test_given_a_stub_stage_when_run_then_exit_1_and_failed_with_reason(
     project: Path, name: str
 ) -> None:
@@ -108,16 +108,16 @@ def test_given_working_stages_when_run_all_then_all_run_in_order(
 def test_given_a_missing_secret_when_run_then_exit_2_and_failed_naming_it(
     project: Path, use_stages: Callable[..., None], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("KAGGLE_USERNAME", "do-not-print-me")
-    use_stages(Stage("needs", succeed, required_secrets=("KAGGLE_USERNAME", "KAGGLE_KEY")))
+    monkeypatch.setenv("SERP_API_KEY", "do-not-print-me")
+    use_stages(Stage("needs", succeed, required_secrets=("SERP_API_KEY", "KAGGLE_API_TOKEN")))
 
     result = run_cli("run", "needs")
 
     assert result.exit_code == 2
-    assert "KAGGLE_KEY" in result.output
+    assert "KAGGLE_API_TOKEN" in result.output
     [(_, _, status, error, _, _)] = recorded_runs(project)
     assert status == "failed"
-    assert "KAGGLE_KEY" in error
+    assert "KAGGLE_API_TOKEN" in error
     log = (project / LOG_FILE).read_text(encoding="utf-8")
     assert "do-not-print-me" not in result.output + error + log
 
@@ -125,16 +125,16 @@ def test_given_a_missing_secret_when_run_then_exit_2_and_failed_naming_it(
 def test_given_secrets_when_run_then_the_stage_receives_only_what_it_declared(
     project: Path, use_stages: Callable[..., None]
 ) -> None:
-    (project / ".env").write_text("KAGGLE_KEY=k\nSERPAPI_API_KEY=s\n", encoding="utf-8")
+    (project / ".env").write_text("KAGGLE_API_TOKEN=k\nSERP_API_KEY=s\n", encoding="utf-8")
     seen: dict[str, str] = {}
 
     def capture(context: StageContext) -> None:
         seen.update({name: value.get_secret_value() for name, value in context.secrets.items()})
 
-    use_stages(Stage("needs", capture, required_secrets=("KAGGLE_KEY",)))
+    use_stages(Stage("needs", capture, required_secrets=("KAGGLE_API_TOKEN",)))
 
     assert run_cli("run", "needs").exit_code == 0
-    assert seen == {"KAGGLE_KEY": "k"}
+    assert seen == {"KAGGLE_API_TOKEN": "k"}
 
 
 def test_given_broken_config_when_run_then_exit_2_and_the_log_names_field_and_file(
@@ -227,7 +227,8 @@ def test_given_a_crash_inside_a_transaction_when_run_then_the_failure_is_still_r
     assert (status, error) == ("failed", "RuntimeError: lost halfway")
     with duckdb.connect(project / "data/warehouse.duckdb", read_only=True) as connection:
         assert (
-            connection.execute("FROM duckdb_tables() WHERE schema_name = 'silver'").fetchall() == []
+            connection.execute("FROM duckdb_tables() WHERE table_name = 'half_written'").fetchall()
+            == []
         )
 
 

@@ -17,7 +17,7 @@ The repo has a detailed design ([RESEARCH.md](RESEARCH.md), [ARCHITECTURE.md](AR
 Agreed decisions:
 - **Companies:** the top 3 of the **Forbes Global 2000 2026** list; the full study also uses the 2026 list ([DD-012][dd012]).
 - **Data window:** **FY2023-FY2025**, the same years for reports, financials and stock prices ([DD-008][dd008]). FY2026 reports don't exist yet.
-- **Forbes source:** the Kaggle dataset, downloaded with `kagglehub` ([DD-013][dd013]).
+- **Forbes source:** the Kaggle dataset, downloaded with `kagglehub` ([DD-013][dd013]). It selects companies only; its profit column lost its minus signs and is not used ([DD-021][dd021]).
 - **Report search:** **SerpApi** free plan ([DD-014][dd014]).
 - **Market data:** **yfinance**, for financials and daily prices, behind a provider adapter ([DD-009][dd009]).
 - **Extraction:** small LLM extraction on **Azure AI Foundry** (free student tier) ([DD-010][dd010], [DD-016][dd016]).
@@ -46,7 +46,7 @@ flowchart LR
   - `configs/default.toml` holds `top_n`, `fiscal_years = [2023, 2024, 2025]`, the LLM deployment name, prompt version and paths.
   - `configs/kpi_mapping.toml` holds the pilot KPI subset (id, pillar, GRI code, keywords).
   - Relative paths resolve against the repo root, not the current directory, so the CLI behaves the same wherever it runs.
-  - Secrets (`KAGGLE_*`, `SERPAPI_API_KEY`, `AZURE_OPENAI_*`) are looked up in environment variables, then `.env` at the repo root, then Azure Key Vault, using `pydantic-settings` ([DD-018][dd018]). A committed `.env.example` lists them without values. Each stage declares and checks only the secrets it needs, so offline work needs no keys.
+  - Secrets (`KAGGLE_API_TOKEN`, `SERP_API_KEY`, `AZURE_OPENAI_*`) are looked up in environment variables, then `.env` at the repo root, then Azure Key Vault, using `pydantic-settings` ([DD-018][dd018]). A committed `.env.example` lists them without values. Each stage declares and checks only the secrets it needs, so offline work needs no keys.
 - **Ports and adapters ([DD-011][dd011], kept proportional):**
   - Ports are `typing.Protocol` interfaces: `CompanyListSource`, `MarketData`, `ReportSearch`, `Extractor`.
   - Adapters: `kaggle/`, `yfinance/`, `serpapi/`, `azure_llm/`, `duckdb/`.
@@ -100,7 +100,7 @@ One branch and PR per issue. Each issue starts with failing tests (TDD) and upda
 | # | Issue | Main decisions |
 |---|---|---|
 | 0 | [#1](https://github.com/prakgov/esg-profile/issues/1) Foundations: `.gitignore`, `.gitattributes`, dependencies, pytest/ruff/mypy, config, DuckDB setup with `meta.pipeline_runs`, Typer CLI skeleton | [DD-001][dd001], [DD-002][dd002], [DD-011][dd011], [DD-012][dd012] |
-| 1 | [#2](https://github.com/prakgov/esg-profile/issues/2) Forbes ingest: Kaggle adapter → `bronze.forbes_list` → `silver.companies` (top N) | [DD-012][dd012], [DD-013][dd013] |
+| 1 | [#2](https://github.com/prakgov/esg-profile/issues/2) Forbes ingest: Kaggle adapter → `bronze.forbes_list` → `silver.companies` (top N) | [DD-012][dd012], [DD-013][dd013], [DD-021][dd021] |
 | 2 | [#3](https://github.com/prakgov/esg-profile/issues/3) Identifier resolution: tickers and websites, with the `needs_review` path | [DD-015][dd015] |
 | 3 | [#4](https://github.com/prakgov/esg-profile/issues/4) Market data: yfinance adapter → prices and financials, Bronze → Silver | [DD-008][dd008], [DD-009][dd009] |
 | 4 | [#5](https://github.com/prakgov/esg-profile/issues/5) Report discovery: SerpApi adapter, PDF download and validation → `bronze.reports` | [DD-003][dd003], [DD-014][dd014] |
@@ -140,3 +140,4 @@ One branch and PR per issue. Each issue starts with failing tests (TDD) and upda
 [dd018]: DESIGN_DECISIONS.md#dd-018-secrets-from-the-environment-env-then-azure-key-vault
 [dd019]: DESIGN_DECISIONS.md#dd-019-typer-cli-with-every-stage-run-recorded
 [dd020]: DESIGN_DECISIONS.md#dd-020-test-at-the-cli-boundary-and-check-the-tests-with-mutations
+[dd021]: DESIGN_DECISIONS.md#dd-021-forbes-list-as-a-selection-source-only-pinned-by-version-without-its-profits

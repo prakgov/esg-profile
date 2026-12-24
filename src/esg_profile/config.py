@@ -43,6 +43,11 @@ class Paths(_Model):
         return root / value
 
 
+class ForbesSettings(_Model):
+    # A pinned version cannot change underneath us, so refreshing the list is a deliberate edit.
+    dataset: Annotated[str, StringConstraints(pattern=r"^[\w-]+/[\w-]+/versions/[1-9]\d*$")]
+
+
 class LlmSettings(_Model):
     deployment: NonEmptyStr | None = None
     prompt_version: NonEmptyStr
@@ -59,6 +64,7 @@ class Settings(_Model):
     top_n: Annotated[int, Field(ge=1)]
     fiscal_years: Annotated[tuple[int, ...], Field(min_length=1)]
     paths: Paths
+    forbes: ForbesSettings
     llm: LlmSettings
     kpis: Annotated[tuple[Kpi, ...], Field(min_length=1)]
 

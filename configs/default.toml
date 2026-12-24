@@ -11,6 +11,10 @@ raw_reports_dir = "data/raw/reports"
 warehouse_file = "data/warehouse.duckdb"
 sql_dir = "sql"
 
+[forbes]
+# Kaggle dataset with a pinned version. To refresh the list, raise the version number.
+dataset = "ellimaaac/forbes-the-global-2000-companies-2026/versions/4"
+
 [llm]
 # deployment = "..."  # Azure model deployment name; optional until the extract stage (#7) needs it
 prompt_version = "v1"
