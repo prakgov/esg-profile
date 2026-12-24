@@ -61,7 +61,7 @@ def test_given_valid_config_when_a_stage_works_then_exit_0_and_succeeded(
     assert before - timedelta(seconds=1) <= started_at <= finished_at <= datetime.now(UTC)
 
 
-@pytest.mark.parametrize("name", STAGE_NAMES)
+@pytest.mark.parametrize("name", STAGE_NAMES[1:])
 def test_given_a_stub_stage_when_run_then_exit_1_and_failed_with_reason(
     project: Path, name: str
 ) -> None:
@@ -227,7 +227,8 @@ def test_given_a_crash_inside_a_transaction_when_run_then_the_failure_is_still_r
     assert (status, error) == ("failed", "RuntimeError: lost halfway")
     with duckdb.connect(project / "data/warehouse.duckdb", read_only=True) as connection:
         assert (
-            connection.execute("FROM duckdb_tables() WHERE schema_name = 'silver'").fetchall() == []
+            connection.execute("FROM duckdb_tables() WHERE table_name = 'half_written'").fetchall()
+            == []
         )
 
 

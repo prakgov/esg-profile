@@ -21,3 +21,7 @@ Tracks the design patterns used across the `esg-profile` codebase, why each was 
 ## Dependency injection
 - **Where:** `StageContext` in `src/esg_profile/stages.py`, and the `load_secrets` argument of `run_stages` in `src/esg_profile/runner.py`
 - **Why:** stages receive their settings, secrets and database connection instead of creating them, so tests can pass a temporary database and fake stages, and a stage only sees the secrets it declared.
+
+## Ports and adapters
+- **Where:** `CompanyListSource` in `src/esg_profile/ports.py`, implemented by `KaggleCompanyList` in `src/esg_profile/adapters/kaggle/company_list.py` and connected in `_run_forbes` in `src/esg_profile/stages.py`
+- **Why:** parsing and selection in `src/esg_profile/forbes.py` never see Kaggle or DuckDB. If the dataset disappears, a new adapter that returns the same `Snapshot` replaces it.

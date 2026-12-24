@@ -57,3 +57,8 @@ select = ["E", "F", "W", "I", "B", "UP", "BLE", "S", "SIM", "RUF"]
 [tool.mypy]
 strict = true
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+# kagglehub ships no type information.
+module = ["kagglehub.*"]
+ignore_missing_imports = true

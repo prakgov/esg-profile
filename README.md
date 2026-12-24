@@ -42,7 +42,7 @@ The work plan and its issues are in [PILOT_PLAN.md](docs/PILOT_PLAN.md). The dec
 <hr>
 
 ## Quickstart
-> The foundations (configuration, database, run tracking, CLI) work today. The pipeline stages are placeholders that fail with "not implemented yet" until their pilot issues are done.
+> The foundations (configuration, database, run tracking, CLI) and the `forbes` stage (company list) work today. The other pipeline stages are placeholders that fail with "not implemented yet" until their pilot issues are done.
 
 Requirements: Python 3.13+ and [uv](https://docs.astral.sh/uv/).
 

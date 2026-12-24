@@ -173,7 +173,7 @@ Per-phase guidance:
 ## DD-013: Forbes 2026 list from Kaggle, downloaded with kagglehub
 
 - **Phase:** Design
-- **Status:** Accepted
+- **Status:** Accepted (refined by DD-021: pinned version, profit column not used)
 - **Context:** The pipeline needs the ranked Forbes Global 2000 2026 list as a machine-readable file. Forbes does not publish a free download, and the pipeline must fetch it without manual steps to stay reproducible.
 - **Decision:** Use the [Kaggle dataset "Forbes – The Global 2000 Companies – 2026"](https://www.kaggle.com/datasets/ellimaaac/forbes-the-global-2000-companies-2026) (updated 2026-06-24, about 166 KB), downloaded with the `kagglehub` package using a free Kaggle API token from `.env`. Each download is stored unchanged in Bronze with its retrieval timestamp and SHA-256 checksum, and later stages read only that snapshot.
 - **Alternatives considered:**
@@ -275,3 +275,17 @@ Per-phase guidance:
   - *Mutation testing on every run* — too slow; it runs per issue, on changed code.
 - **Concepts:** **BDD scenarios** describe behaviour a user can observe, so they survive refactoring. **Mutation testing** makes small deliberate errors and checks that a test fails; a **surviving mutant** is either a gap in the tests or an **equivalent mutant**, a change that makes no observable difference. **Test doubles** belong at the edge of the system you control.
 - **Trade-offs:** Tests that catch wiring errors and stay valid through refactoring, at the cost of a slower suite (seconds, not milliseconds) and a manual step to run mutations. The fake vault can't prove that real Azure permissions are right; that needs one check against the real vault.
+
+## DD-021: Forbes list as a selection source only, pinned by version, without its profits
+
+- **Phase:** Development
+- **Status:** Accepted (refines DD-013)
+- **Context:** Checking the Kaggle file before using it showed that its profit column has lost its minus signs. None of its 2,000 companies has a negative profit, but Forbes Australia's published table lists Viva Energy Group at -$271.5M where the file says 0.2715, and yfinance reports a loss for the latest fiscal year of 13 companies that the file shows as profitable. The column adds up to $5.98T against the $5.5T Forbes published. Sales, assets and market value do match Forbes' totals. The only other 2026 dataset found on Kaggle has the same profit figures. The file also has tied ranks (560 of its 2,000 rows) and a few blank values.
+- **Decision:** Use the file only to select companies, by Forbes' own rank. Keep its profit text in `bronze.forbes_list` as evidence, and leave profit out of `silver.companies`; profits come from the market-data provider (DD-009). Pin the dataset version in `configs/default.toml`, and reject an unpinned one. Identify a snapshot by its SHA-256. Break rank ties by file order and log a warning when `top_n` splits a tie. Check every row, so one malformed value fails the stage before anything is written.
+- **Alternatives considered:**
+  - *Repair the signs with yfinance* — would mix two sources in one column, and an unmatched company would stay silently wrong.
+  - *Keep profit in Silver with a warning flag* — a flag is easy to overlook in a later join; a missing column is not.
+  - *Always download the latest version* — fresher, but an upstream edit could change the studied companies without anyone deciding to.
+  - *Check only the selected rows* — a bad row far down would not block the pilot, but would hide a damaged file.
+- **Concepts:** A **plausibility check** asks whether data could be true, not only whether it parses: every value here was a valid number. Comparing a total with an independently published one is a **reconciliation check**, and it can expose errors no single row reveals. **Bronze keeps evidence, Silver makes promises**: a column in Silver tells users it can be trusted. A **content hash** as part of the key makes loading **idempotent**, because the same bytes always produce the same key.
+- **Trade-offs:** Later stages cannot use the wrong profits by accident, and the company list only changes on purpose, at the cost of one less metric until market data arrives, a manual version bump to refresh, and a run that stops on any malformed row, even one that was not selected.
