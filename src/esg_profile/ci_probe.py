@@ -1,3 +1,1 @@
-import os
-
-PROBE: int = "not an int"
+PROBE: int = 1
