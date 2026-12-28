@@ -289,3 +289,19 @@ Per-phase guidance:
   - *Check only the selected rows* — a bad row far down would not block the pilot, but would hide a damaged file.
 - **Concepts:** A **plausibility check** asks whether data could be true, not only whether it parses: every value here was a valid number. Comparing a total with an independently published one is a **reconciliation check**, and it can expose errors no single row reveals. **Bronze keeps evidence, Silver makes promises**: a column in Silver tells users it can be trusted. A **content hash** as part of the key makes loading **idempotent**, because the same bytes always produce the same key.
 - **Trade-offs:** Later stages cannot use the wrong profits by accident, and the company list only changes on purpose, at the cost of one less metric until market data arrives, a manual version bump to refresh, and a run that stops on any malformed row, even one that was not selected.
+
+## DD-022: CI on every pull request, and a protected main
+
+- **Phase:** Deployment
+- **Status:** Accepted
+- **Context:** Tests, lint and type checks ran only on one Windows laptop, and nothing stopped an unchecked commit from reaching `main`. The repo is public, so anyone can open a pull request that runs their code in our CI. There is one developer, and GitHub does not let authors approve their own pull requests.
+- **Decision:** Run CodeQL, lint, types and tests as GitHub Actions jobs on every pull request and every push to `main`, with lint waiting for CodeQL and the rest in parallel, installing exactly what `uv.lock` says. Give the workflow a read-only token and no secrets (only the CodeQL job may also write, and only its findings), and pin actions to a commit SHA. Require a pull request, all four checks and no serious CodeQL findings, on an up-to-date branch, through a ruleset on `main`, with zero required approvals and no bypass. Let Dependabot propose updates weekly, after a seven-day cooldown. Always read changes to `.github/` and `CLAUDE.md` by hand before merging.
+- **Alternatives considered:**
+  - *Pre-commit hooks only* — faster feedback, but they can be skipped and only prove that the code works on the author's machine.
+  - *One job running everything* — less YAML and one setup, but the first failure hides the others.
+  - *Trust green checks alone* — a pull request runs its own version of the workflow, so it can weaken the checks and still show green. Only someone with write access can merge, which makes their review the real safeguard.
+  - *Require one approval* — normal for a team, but it would block a solo developer from merging anything.
+  - *Pin actions to a version tag* — easier to read, but a tag can be moved to different code after we have reviewed it.
+  - *Also test on Windows* — would match the laptop, which already covers it. Linux is where a deployed pipeline would run.
+- **Concepts:** **Continuous integration** checks each change in a clean environment, which exposes anything that only works on one machine. A check becomes a **quality gate** only when something enforces it: the workflow reports, the ruleset blocks. **Least privilege** limits what a malicious pull request can do. **Static analysis** (CodeQL) finds unsafe code patterns without running the code; it does not recognise deliberately hidden malicious code or instructions aimed at an AI assistant. **Supply-chain security**: a commit SHA is immutable, and Dependabot keeps pinned versions from going stale. **Reproducible builds** come from a lockfile that CI may read but not change.
+- **Trade-offs:** `main` is always in a checked state, at the cost of a few minutes per change and no quick direct fixes. An up-to-date branch means re-running CI when another pull request merges first. The ruleset knows the jobs by name, so renaming one blocks merging until the ruleset is changed too. Real Azure, Kaggle and SerpApi access stays untested, because CI has no keys.

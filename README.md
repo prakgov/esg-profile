@@ -1,5 +1,7 @@
 # Company Sustainability Profile: ESG Evaluation and Stock Performance Insights
 
+[![CI](https://github.com/prakgov/esg-profile/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/prakgov/esg-profile/actions/workflows/ci.yml)
+
 ## Overview
 This project evaluates the sustainability profiles of the world's largest public companies (Forbes Global 2000) and tests whether their ESG (Environmental, Social and Governance) scores are associated with **corporate financial performance** (primary: sales, profit, assets and market value) and **stock performance** (secondary: returns, volatility and drawdowns) over 2023-2025.
 
@@ -57,6 +59,8 @@ Exit codes: `0` success, `1` a stage failed, `2` usage, configuration or missing
 
 **Secrets** are looked up in this order: environment variables, a local `.env` file, then Azure Key Vault. Copy [.env.example](.env.example) to `.env`, then either fill in the keys or set only `AZURE_KEY_VAULT_URL` and sign in with `az login`. A stage asks only for the secrets it needs. See [DD-018](docs/DESIGN_DECISIONS.md#dd-018-secrets-from-the-environment-env-then-azure-key-vault).
 
+**Checks:** every pull request must pass security (CodeQL), lint, format, type and test checks in [CI](.github/workflows/ci.yml) before it can reach `main`. See [DD-022](docs/DESIGN_DECISIONS.md#dd-022-ci-on-every-pull-request-and-a-protected-main).
+
 Planned for the pilot: a Streamlit command to open the dashboard.
 
 <hr>
@@ -65,6 +69,7 @@ Planned for the pilot: a Streamlit command to open the dashboard.
 
 ```text
 esg-profile/
+├── .github/           # CI workflow and Dependabot settings
 ├── README.md          # Project overview and usage (this file)
 ├── pyproject.toml     # uv project definition
 ├── configs/           # Run configuration and the KPI subset (no secrets)
